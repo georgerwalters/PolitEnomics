@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolitEconomics — Global Economic Data</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+
+<!-- =====================================================================
+  NAVIGATION
+====================================================================== -->
+<nav class="navbar" id="navbar">
+  <div class="nav-inner">
+    <a href="#hero" class="nav-brand">Polit<em>Economics</em></a>
+    <div class="nav-links">
+      <a href="#explore"   class="nav-link">Explore</a>
+      <a href="#dashboard" class="nav-link">Dashboard</a>
+      <a href="#about"     class="nav-link">About</a>
+      <a href="#data-sources" class="nav-link">Data Sources</a>
+    </div>
+    <a href="#explore" class="nav-cta-btn">Start Exploring</a>
+  </div>
+</nav>
+
+
+<!-- =====================================================================
+  HERO
+====================================================================== -->
+<section class="hero" id="hero">
+  <div class="hero-orb hero-orb--1"></div>
+  <div class="hero-orb hero-orb--2"></div>
+  <div class="hero-grid-bg"></div>
+
+  <div class="hero-inner">
+    <p class="hero-eyebrow">Global Economic Intelligence</p>
+    <h1 class="hero-headline">
+      The world's economies,<br><em>laid bare.</em>
+    </h1>
+    <p class="hero-sub">
+      Compare GDP, trade, inequality, and more across the world's major economies.
+      Real data from the World Bank, FRED, and OECD — visualised clearly.
+    </p>
+    <a href="#explore" class="hero-cta">Start Exploring →</a>
+
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <span class="hero-stat-num">10</span>
+        <span class="hero-stat-label">Major economies</span>
+      </div>
+      <div class="hero-stat-div"></div>
+      <div class="hero-stat">
+        <span class="hero-stat-num">22</span>
+        <span class="hero-stat-label">Key indicators</span>
+      </div>
+      <div class="hero-stat-div"></div>
+      <div class="hero-stat">
+        <span class="hero-stat-num">40yr</span>
+        <span class="hero-stat-label">Historical depth</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-scroll-indicator">
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+
+<!-- =====================================================================
+  TOOL SECTION
+====================================================================== -->
+<section class="tool-section" id="explore">
+
+  <div class="tool-section-header reveal">
+    <h2 class="section-title">Explore the Data</h2>
+    <p class="section-sub">
+      Select countries, choose a category, pick your time horizon, then compare.
+    </p>
+  </div>
+
+  <!-- Sticky control bar — sits below the fixed navbar -->
+  <div class="control-bar" id="control-bar">
+    <div class="control-bar-inner">
+
+      <!-- Country selector — searchable tag-input -->
+      <div class="tctrl tctrl--wide">
+        <span class="tctrl-label">Countries</span>
+        <div class="country-selector" id="country-selector">
+          <div class="tag-input-box" id="tag-input-box">
+            <input
+              type="text"
+              id="country-input"
+              class="country-text-input"
+              placeholder="Search & add countries…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <div class="country-dropdown" id="country-dropdown" hidden></div>
+        </div>
+      </div>
+
+      <!-- Category -->
+      <div class="tctrl">
+        <span class="tctrl-label">Category</span>
+        <select class="select-input" id="category-select">
+          <option value="">Select category…</option>
+        </select>
+      </div>
+
+      <!-- Period pills -->
+      <div class="tctrl">
+        <span class="tctrl-label">Period</span>
+        <div class="period-pills" id="view-toggle">
+          <button class="pill pill--active" data-view="snapshot" data-years="0">Snap</button>
+          <button class="pill" data-view="trend" data-years="10">10yr</button>
+          <button class="pill" data-view="trend" data-years="20">20yr</button>
+          <button class="pill" data-view="trend" data-years="30">30yr</button>
+          <button class="pill" data-view="trend" data-years="40">40yr</button>
+        </div>
+      </div>
+
+      <button class="btn-compare" id="compare-btn" disabled>Compare →</button>
+
+    </div>
+  </div>
+
+  <!-- Chart area: state panels + grid -->
+  <div class="chart-area">
+
+    <div class="state-panel" id="state-empty">
+      <div class="state-icon">📊</div>
+      <h2 class="state-title">Select countries and a category to begin</h2>
+      <p class="state-sub">
+        Search for countries above, pick a category, choose your time period,
+        then click <strong>Compare</strong>. Every indicator in that category
+        will appear as its own chart.
+      </p>
+    </div>
+
+    <div class="state-panel" id="state-loading" hidden>
+      <div class="state-spinner"></div>
+      <h2 class="state-title">Fetching data…</h2>
+      <p class="state-sub">
+        Pulling from the World Bank API. First loads may take a few seconds;
+        results are cached for 24 hours.
+      </p>
+    </div>
+
+    <div class="state-panel" id="state-error" hidden>
+      <div class="state-icon">⚠️</div>
+      <h2 class="state-title" id="error-message">Something went wrong.</h2>
+      <p class="state-sub">
+        Check the browser console for details, or make sure
+        <code>python app.py</code> is running and retry.
+      </p>
+    </div>
+
+    <div class="chart-grid" id="chart-grid" hidden></div>
+
+  </div>
+</section>
+
+
+<!-- =====================================================================
+  COUNTRY DASHBOARD SECTION
+====================================================================== -->
+<section class="dashboard-section" id="dashboard">
+
+  <div class="dashboard-header reveal">
+    <p class="section-eyebrow">Country Dashboard</p>
+    <h2 class="section-title">Economic indicators, at a glance</h2>
+    <p class="section-sub">
+      A cockpit view of where any economy stands right now — colour-coded
+      by health, updated from World Bank data.
+    </p>
+  </div>
+
+  <!-- Country switcher bar -->
+  <div class="dash-country-bar">
+    <span class="dash-country-label">Viewing</span>
+    <select class="dash-country-select" id="dash-country-select"></select>
+    <span class="dash-country-name" id="dash-country-name"></span>
+    <div class="dash-legend">
+      <span class="dash-legend-item dash-legend-item--green">Healthy</span>
+      <span class="dash-legend-item dash-legend-item--amber">Borderline</span>
+      <span class="dash-legend-item dash-legend-item--red">Concerning</span>
+    </div>
+  </div>
+
+  <!-- Loading state -->
+  <div class="dash-state" id="dash-loading" hidden>
+    <div class="state-spinner"></div>
+    <p class="dash-state-text">Loading dashboard…</p>
+  </div>
+
+  <!-- Error state -->
+  <div class="dash-state" id="dash-error" hidden>
+    <p class="dash-state-text" id="dash-error-msg">Could not load dashboard data.</p>
+  </div>
+
+  <!-- Dashboard content -->
+  <div id="dash-content" hidden>
+
+    <!-- Tier 1: Headline stats -->
+    <div class="dash-tier-header">
+      <span class="dash-tier-label">Headline Indicators</span>
+    </div>
+    <div class="dash-tier1" id="dash-tier1"></div>
+
+    <!-- Tier 2: Structural dials -->
+    <div class="dash-tier-header">
+      <span class="dash-tier-label">Structural Indicators</span>
+    </div>
+    <div class="dash-tier2" id="dash-tier2"></div>
+
+    <!-- Drill-down detail panel — shown when a card is clicked -->
+    <div class="drill-panel" id="drill-panel" hidden>
+      <div class="drill-panel-inner">
+
+        <div class="drill-panel-header">
+          <h3 class="drill-title" id="drill-title">—</h3>
+          <span class="drill-country-badge" id="drill-country-badge"></span>
+          <button class="drill-close-btn" id="drill-close-btn" aria-label="Close panel">✕</button>
+        </div>
+
+        <div id="drill-loading" hidden>
+          <div class="drill-state">
+            <div class="state-spinner"></div>
+            <p>Loading detail data…</p>
+          </div>
+        </div>
+
+        <div id="drill-error" hidden>
+          <div class="drill-state">
+            <p id="drill-error-msg">Could not load data.</p>
+          </div>
+        </div>
+
+        <div id="drill-content" hidden>
+          <div class="drill-grid">
+
+            <!-- Col 1: Historical Trend -->
+            <div class="drill-col">
+              <h4 class="drill-col-heading">Historical Trend</h4>
+              <div class="drill-chart-wrap">
+                <canvas id="drill-trend-canvas"></canvas>
+              </div>
+              <div class="drill-anno-legend" id="drill-anno-legend"></div>
+            </div>
+
+            <!-- Col 2: Breakdown -->
+            <div class="drill-col">
+              <h4 class="drill-col-heading">Breakdown</h4>
+              <div id="drill-breakdown-area"></div>
+            </div>
+
+            <!-- Col 3: Global Comparison -->
+            <div class="drill-col">
+              <h4 class="drill-col-heading">Global Comparison</h4>
+              <div class="drill-chart-wrap drill-chart-wrap--tall">
+                <canvas id="drill-comparison-canvas"></canvas>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- =====================================================================
+  ABOUT SECTION
+====================================================================== -->
+<section class="about-section" id="about">
+  <div class="about-inner">
+
+    <div class="about-text reveal">
+      <p class="section-eyebrow">About</p>
+      <h2 class="section-title">Data that connects<br>economics to reality</h2>
+      <p class="about-body">
+        PolitEconomics was built on a simple conviction: that the economic data shaping
+        political decisions and daily lives should be accessible to everyone — not just
+        those with access to expensive data terminals or institutional subscriptions.
+      </p>
+      <p class="about-body">
+        We pull from the world's most trusted statistical organisations and present their
+        data in a way that invites comparison, questions, and understanding. Whether you're
+        a student, a journalist, a researcher, or simply a curious citizen, PolitEconomics
+        is your window into the global economy.
+      </p>
+    </div>
+
+    <div class="about-quote reveal">
+      <blockquote class="pull-quote">
+        "Policy decisions affect millions of lives. The data behind them should be
+        visible to all."
+      </blockquote>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- =====================================================================
+  DATA SOURCES SECTION
+====================================================================== -->
+<section class="datasources-section" id="data-sources">
+  <div class="datasources-inner">
+
+    <div class="reveal">
+      <p class="section-eyebrow">Data Sources</p>
+      <h2 class="section-title">Built on trusted data</h2>
+      <p class="section-sub">
+        Every figure shown in PolitEconomics comes directly from a primary statistical
+        source, cached and refreshed daily.
+      </p>
+    </div>
+
+    <div class="source-cards reveal">
+
+      <div class="source-card">
+        <div class="source-card-logo">WB</div>
+        <h3 class="source-card-name">World Bank</h3>
+        <p class="source-card-url">data.worldbank.org</p>
+        <p class="source-card-desc">
+          The primary source for GDP, trade, inequality, health, and education indicators
+          across 200+ countries. Freely accessible, updated annually.
+        </p>
+      </div>
+
+      <div class="source-card">
+        <div class="source-card-logo">FR</div>
+        <h3 class="source-card-name">FRED</h3>
+        <p class="source-card-url">fred.stlouisfed.org</p>
+        <p class="source-card-desc">
+          The Federal Reserve Bank of St. Louis economic data repository. Particularly
+          strong on US macroeconomic time series with deep historical depth.
+        </p>
+      </div>
+
+      <div class="source-card">
+        <div class="source-card-logo">OE</div>
+        <h3 class="source-card-name">OECD</h3>
+        <p class="source-card-url">data.oecd.org</p>
+        <p class="source-card-desc">
+          The Organisation for Economic Co-operation and Development, covering advanced
+          economies with detailed structural, labour market, and policy data.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- =====================================================================
+  FOOTER
+====================================================================== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span class="footer-brand">Polit<em>Economics</em></span>
+    <span class="footer-copy">© 2025 PolitEconomics · Data cached 24 hours</span>
+    <div class="footer-links">
+      <a href="https://data.worldbank.org" target="_blank" rel="noopener">World Bank</a>
+      <a href="https://fred.stlouisfed.org"  target="_blank" rel="noopener">FRED</a>
+      <a href="https://data.oecd.org"        target="_blank" rel="noopener">OECD</a>
+    </div>
+  </div>
+</footer>
+
+
+<!-- Scripts — loaded in dependency order -->
+<script src="/static/js/ui.js"></script>
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/dashboard.js"></script>
+<script src="/static/js/drilldown.js"></script>
+
+</body>
+</html>
